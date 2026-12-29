@@ -18,7 +18,25 @@ Tested with Jellyfin 12.4 in Chromium-based browsers.
 
 ## Install
 
-Download `ScreenFit_1.3.0.0.zip` from the [Releases page](https://github.com/Mielsne/jellyfin-plugin-screenfit/releases) and unzip it into a folder called `ScreenFit_1.3.0.0`. The folder then holds a `.dll` and `meta.json`.
+Add the plugin repository to Jellyfin. This works the same in Docker, on Windows and on Linux.
+
+1. In Jellyfin, go to Dashboard > Plugins > Manage Repositories and choose New Repository.
+2. Use the name `Screen Fit` and this URL:
+
+   ```
+   https://raw.githubusercontent.com/Mielsne/jellyfin-plugin-screenfit/main/manifest.json
+   ```
+
+3. Go back to Plugins, open Screen Fit and choose Install.
+4. Restart Jellyfin, reload the page with Ctrl+F5 and start a video. The button is next to the settings gear.
+
+Jellyfin installs new versions through its scheduled task for plugin updates.
+
+To remove the plugin, uninstall it on the same page and restart. No Jellyfin files are changed.
+
+## Install by hand
+
+Only needed when the server cannot reach GitHub. Download the newest zip from [releases](releases) and unzip it into a folder with the same name, such as `ScreenFit_1.3.1.0`. The folder then holds a `.dll` and `meta.json`.
 
 ### Docker
 
@@ -32,9 +50,9 @@ echo "Plugins folder: $PLUGINS"
 Continue only if that shows a folder:
 
 ```bash
-chmod -R a+rX ScreenFit_1.3.0.0
+chmod -R a+rX ScreenFit_1.3.1.0
 docker exec jellyfin sh -c "rm -rf $PLUGINS/ScreenFit_*"
-docker cp ScreenFit_1.3.0.0 jellyfin:$PLUGINS/
+docker cp ScreenFit_1.3.1.0 jellyfin:$PLUGINS/
 docker restart jellyfin
 ```
 
@@ -47,10 +65,6 @@ The `rm` line removes older versions of this plugin. `/config` must be a volume 
    - Windows: `C:\ProgramData\Jellyfin\Server\plugins`
    - Linux: `/var/lib/jellyfin/plugins`
 3. Start Jellyfin.
-
-Reload the Jellyfin page with Ctrl+F5 and start a video. The button is next to the settings gear.
-
-To remove the plugin, delete its folder and restart. No Jellyfin files are changed.
 
 ## Settings
 
@@ -72,9 +86,17 @@ Without access to NuGet, use the DLLs of an installed server:
 
     dotnet build Jellyfin.Plugin.ScreenFit -c Release -p:JellyfinRefDir="C:\Program Files\Jellyfin\Server"
 
-Test the layout and input logic (needs Node.js):
+Run the tests (needs Node.js):
 
-    node --test tests/screenfit.test.js
+    node --test tests/*.test.js
+
+## Release a new version
+
+1. Raise the version in `meta.json` and in the `.csproj`, and describe the change in `meta.json`.
+2. Build, and put `Jellyfin.Plugin.ScreenFit.dll` and `meta.json` in `releases/ScreenFit_<version>.zip`.
+3. Add the version at the top of `versions` in `manifest.json`, with the MD5 checksum of the zip. Keep the older versions.
+4. Run the tests. They check that the manifest, the zip and the plugin details match.
+5. Commit and push. Jellyfin reads the manifest straight from the `main` branch.
 
 ## How it works
 
