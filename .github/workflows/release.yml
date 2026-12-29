@@ -1,0 +1,109 @@
+name: Test and release
+
+# Every push and pull request is built and tested.
+# A push to main with a new version in meta.json is then also released.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Test layout and release logic
+        run: npm test
+
+      - name: Check version
+        id: version
+        run: |
+          version=$(jq -r .version Jellyfin.Plugin.ScreenFit/meta.json)
+          release=$(node scripts/release.js pending)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - name: Build plugin
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dotnet build Jellyfin.Plugin.ScreenFit -c Release -o dist/build
+          cd dist/build
+          zip -j "../ScreenFit_$VERSION.zip" Jellyfin.Plugin.ScreenFit.dll meta.json
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Test player in a real Jellyfin server
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: tests/run-in-jellyfin.sh "dist/ScreenFit_$VERSION.zip"
+
+      - name: Keep screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: test-results/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.test.outputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.test.outputs.release }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin
+          path: dist
+
+      - name: Publish the zip
+        run: |
+          zip="dist/ScreenFit_$VERSION.zip"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "$zip" --clobber
+          else
+            gh release create "v$VERSION" "$zip" --target "$GITHUB_SHA" \
+              --title "Screen Fit $VERSION" --notes "$(jq -r .changelog Jellyfin.Plugin.ScreenFit/meta.json)"
+          fi
+
+      - name: Add the version to the Jellyfin plugin repository
+        run: |
+          node scripts/release.js add "dist/ScreenFit_$VERSION.zip"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Publish $VERSION in the plugin repository"
+          git pull --rebase origin main
+          git push origin HEAD:main
