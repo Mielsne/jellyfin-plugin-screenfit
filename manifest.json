@@ -6,15 +6,7 @@
     "overview": "Set a specific aspect ratio and crop video in the web player.",
     "owner": "Mielsne",
     "category": "General",
-    "versions": [
-      {
-        "version": "1.3.1.0",
-        "changelog": "Can be installed and updated from a Jellyfin plugin repository.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/Mielsne/jellyfin-plugin-screenfit/main/releases/ScreenFit_1.3.1.0.zip",
-        "checksum": "fc62662e45a4582174e3c4dcf4799441",
-        "timestamp": "2026-12-29T00:00:00Z"
-      }
-    ]
+    "imageUrl": "https://raw.githubusercontent.com/Mielsne/jellyfin-plugin-screenfit/main/images/logo.png",
+    "versions": []
   }
 ]

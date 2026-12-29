@@ -1,0 +1,13 @@
+{
+  "name": "screenfit-tests",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test tests/screenfit.test.js tests/release.test.js",
+    "test:player": "node --test tests/player.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "pngjs": "^7.0.0"
+  }
+}

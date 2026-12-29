@@ -1,6 +1,6 @@
 {
   "category": "General",
-  "changelog": "Can be installed and updated from a Jellyfin plugin repository.",
+  "changelog": "Added a logo. Can be installed and updated from a Jellyfin plugin repository.",
   "description": "Adds a button to the web player that sets the picture to a specific aspect ratio and crops the edges, for example to remove black bars.",
   "guid": "9d46f125-3f80-43df-ad9b-8360e99871dc",
   "name": "Screen Fit",
@@ -8,7 +8,7 @@
   "owner": "Mielsne",
   "targetAbi": "12.0.0.0",
   "timestamp": "2026-12-29T00:00:00Z",
-  "version": "1.3.1.0",
+  "version": "1.3.2.0",
   "status": "Active",
   "autoUpdate": true,
   "assemblies": ["Jellyfin.Plugin.ScreenFit.dll"]

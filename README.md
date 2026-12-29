@@ -1,6 +1,10 @@
+<p align="center"><img src="images/logo.png" alt="Screen Fit" width="480"></p>
+
 # Screen Fit for Jellyfin
 
-Adds a button to the Jellyfin web player, next to the settings gear.
+[![Test and release](https://github.com/Mielsne/jellyfin-plugin-screenfit/actions/workflows/release.yml/badge.svg)](https://github.com/Mielsne/jellyfin-plugin-screenfit/actions/workflows/release.yml)
+
+Adds an aspect ratio and crop button to the Jellyfin web player, next to the settings gear. Fix stretched video or remove black bars, with no transcoding.
 
 - **Aspect ratio**: Jellyfin's own Auto, Zoom and Stretch, plus specific ratios such as 4:3, 16:9 and 2.39:1. Use a specific ratio when a video looks stretched or squashed. The Aspect Ratio entry in the settings gear is hidden, because its choices are here now.
 - **Crop**: cuts the edges evenly until the picture has the shape of a monitor: 1:1, 5:4, 4:3, 3:2, 16:10, 16:9, 21:9, 32:10 or 32:9. Use it to remove black bars that are part of the video.
@@ -14,7 +18,7 @@ The change happens in the browser. The stream stays the same, so the server does
 
 Jellyfin server 12.0 or newer. Jellyfin 10.x uses an older .NET version and cannot load this build.
 
-Tested with Jellyfin 12.4 in Chromium-based browsers.
+Every version is tested in Chromium against the current Jellyfin release before it is published.
 
 ## Install
 
@@ -36,7 +40,7 @@ To remove the plugin, uninstall it on the same page and restart. No Jellyfin fil
 
 ## Install by hand
 
-Only needed when the server cannot reach GitHub. Download the newest zip from [releases](releases) and unzip it into a folder with the same name, such as `ScreenFit_1.3.1.0`. The folder then holds a `.dll` and `meta.json`.
+Only needed when the server cannot reach GitHub. Download the newest zip from the [Releases page](https://github.com/Mielsne/jellyfin-plugin-screenfit/releases) and unzip it into a folder with the same name, such as `ScreenFit_1.3.2.0`. The folder then holds a `.dll` and `meta.json`.
 
 ### Docker
 
@@ -50,9 +54,9 @@ echo "Plugins folder: $PLUGINS"
 Continue only if that shows a folder:
 
 ```bash
-chmod -R a+rX ScreenFit_1.3.1.0
+chmod -R a+rX ScreenFit_1.3.2.0
 docker exec jellyfin sh -c "rm -rf $PLUGINS/ScreenFit_*"
-docker cp ScreenFit_1.3.1.0 jellyfin:$PLUGINS/
+docker cp ScreenFit_1.3.2.0 jellyfin:$PLUGINS/
 docker restart jellyfin
 ```
 
@@ -76,37 +80,45 @@ Dashboard > Plugins > Screen Fit: the ratios and monitor shapes offered in the p
 - Firefox and Safari: a large crop at the bottom can cut off plain text subtitles. Set Subtitles > Subtitle styling to Custom in your user settings to avoid this. Chromium-based browsers do not have this problem.
 - While cropping, positioned signs in ASS subtitles can sit slightly off. Subtitles are kept on screen instead.
 
-## Build
+## Development
 
-Needs the .NET 10 SDK.
+Needs the .NET 10 SDK, Node.js 24 and, for the player tests, Docker on Linux or macOS.
 
-    dotnet build Jellyfin.Plugin.ScreenFit -c Release
+| Command | What it does |
+| --- | --- |
+| `dotnet build Jellyfin.Plugin.ScreenFit -c Release` | Builds the plugin. |
+| `npm ci` | Installs the test tools. |
+| `npx playwright install chromium` | Installs the test browser. |
+| `npm test` | Tests the layout and release logic. |
+| `tests/run-in-jellyfin.sh <zip>` | Starts Jellyfin in Docker with the plugin and tests the player in a browser. |
 
-Without access to NuGet, use the DLLs of an installed server:
+To test against another Jellyfin version, set `JELLYFIN_IMAGE`, for example `jellyfin/jellyfin:12.0`.
 
-    dotnet build Jellyfin.Plugin.ScreenFit -c Release -p:JellyfinRefDir="C:\Program Files\Jellyfin\Server"
+### Release a new version
 
-Run the tests (needs Node.js):
+1. In `Jellyfin.Plugin.ScreenFit/meta.json`, raise `version` and describe the change in `changelog`. The version is not written down anywhere else.
+2. Commit and push to `main`.
 
-    node --test tests/*.test.js
+The [pipeline](.github/workflows/release.yml) then does the rest:
 
-## Release a new version
+1. It builds the plugin and runs all tests, including the player tests in a real Jellyfin server.
+2. Only if everything passes, it publishes the zip on the Releases page.
+3. It adds the version to `manifest.json`, where Jellyfin servers find it. That is a commit by `github-actions[bot]`, so run `git pull` before your next change.
 
-1. Raise the version in `meta.json` and in the `.csproj`, and describe the change in `meta.json`.
-2. Build, and put `Jellyfin.Plugin.ScreenFit.dll` and `meta.json` in `releases/ScreenFit_<version>.zip`.
-3. Add the version at the top of `versions` in `manifest.json`, with the MD5 checksum of the zip. Keep the older versions.
-4. Run the tests. They check that the manifest, the zip and the plugin details match.
-5. Commit and push. Jellyfin reads the manifest straight from the `main` branch.
+A push without a new version, or a pull request, is tested but not released. If a release fails halfway, start it again from the Actions tab.
 
 ## How it works
 
 | File | Purpose |
 | --- | --- |
-| `ScriptInjectionMiddleware.cs` | Adds one script tag to the web client's index page while it is served. |
-| `Api/ScreenFitController.cs` | Serves the script and its settings. |
-| `Web/screenfit.js` | The button, the panel and the picture layout. |
-| `Configuration/` | Settings and the settings page. |
-| `meta.json` | Plugin details for Jellyfin. Raise the version here and in the `.csproj` together. |
+| `Jellyfin.Plugin.ScreenFit/ScriptInjectionMiddleware.cs` | Adds one script tag to the web client's index page while it is served. |
+| `Jellyfin.Plugin.ScreenFit/Api/ScreenFitController.cs` | Serves the script and its settings. |
+| `Jellyfin.Plugin.ScreenFit/Web/screenfit.js` | The button, the panel and the picture layout. |
+| `Jellyfin.Plugin.ScreenFit/Configuration/` | Settings and the settings page. |
+| `Jellyfin.Plugin.ScreenFit/meta.json` | Plugin details and version. |
+| `manifest.json` | The plugin repository that Jellyfin servers read. Written by the pipeline. |
+| `scripts/release.js` | Adds a version to `manifest.json`. |
+| `tests/` | Tests for the logic, and for the player with a made-up library and a test video. |
 
 ## Licence
 
