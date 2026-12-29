@@ -1,0 +1,15 @@
+{
+  "category": "General",
+  "changelog": "New name: Screen Fit. Added a close button to the panel.",
+  "description": "Adds a button to the web player that sets the picture to a specific aspect ratio and crops the edges, for example to remove black bars.",
+  "guid": "9d46f125-3f80-43df-ad9b-8360e99871dc",
+  "name": "Screen Fit",
+  "overview": "Set a specific aspect ratio and crop video in the web player.",
+  "owner": "Mielsne",
+  "targetAbi": "12.0.0.0",
+  "timestamp": "2026-12-29T00:00:00Z",
+  "version": "1.3.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "assemblies": ["Jellyfin.Plugin.ScreenFit.dll"]
+}
